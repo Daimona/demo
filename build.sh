@@ -26,8 +26,32 @@ if [ ! -d $PHP_PATH ]; then
     tar xf $PHP_PATH.tar.xz
 fi
 
+# Patch main/main.c so that display_errors=stderr writes to stderr for every
+# SAPI, not only cli/cgi/phpdbg. The embed SAPI used by pib_eval.c relies on it.
+# Only this one condition is changed; the rest of main.c stays as upstream.
+patch_main_c() {
+    local main_c=$PHP_PATH/main/main.c
+    local marker="Phan Demo patch: write errors to stderr regardless of SAPI"
+    local pattern='^\(\s*\)if ((!strcmp(sapi_module.name, "cli") || !strcmp(sapi_module.name, "cgi") || !strcmp(sapi_module.name, "phpdbg")) &&$'
+
+    if grep -q "$marker" "$main_c"; then
+        echo "main.c already patched"
+        return 0
+    fi
+    local matches
+    matches=$(grep -c "$pattern" "$main_c" || true)
+    if [ "$matches" != "1" ]; then
+        echo "Error: expected exactly 1 line to patch in $main_c, found $matches" >&2
+        echo "Upstream main.c changed; update patch_main_c in build.sh" >&2
+        exit 1
+    fi
+    sed -i "s#$pattern#\1/* $marker */\n\1if (#" "$main_c"
+    grep -q "$marker" "$main_c" || { echo "Error: patching $main_c failed" >&2; exit 1; }
+    echo "Patched $main_c"
+}
+
 echo "Apply error handler patch"
-cp main.c $PHP_PATH/main/main.c
+patch_main_c
 
 echo "Check ast"
 if [ ! -d "$PHP_PATH/ext/ast"  ]; then
