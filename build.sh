@@ -164,7 +164,7 @@ emcc $CFLAGS \
   -s INVOKE_RUN=0 \
   -s FORCE_FILESYSTEM=1 \
   -s ERROR_ON_UNDEFINED_SYMBOLS=0 \
-  -s INCOMING_MODULE_JS_API='["print","printErr","onAbort","wasmBinary","getPreloadedPackage"]' \
+  -s INCOMING_MODULE_JS_API='["print","printErr","onAbort","wasmBinary","preRun"]' \
   --pre-js out/taint-check.js \
   libs/libphp.a pib_eval.o -o out/php.js
 
