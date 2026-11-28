@@ -152,16 +152,19 @@ emcc $CFLAGS -I . -I Zend -I main -I TSRM/ ../pib_eval.c -c -o pib_eval.o
 # -s IMPORTED_MEMORY=1 may help reduce memory if emscripten 3.0.10 is used?
 # XXX No "PHP" export name because of https://github.com/emscripten-core/emscripten/issues/22757
 emcc $CFLAGS \
-  --llvm-lto 2 \
   -s ENVIRONMENT=web \
-  -s EXPORTED_FUNCTIONS='["_pib_eval", "_php_embed_init", "_zend_eval_string", "_php_embed_shutdown"]' \
-  -s EXPORTED_RUNTIME_METHODS='["ccall"]' \
+  -s EXPORTED_FUNCTIONS='["_pib_eval", "_pib_force_exit", "_php_embed_init", "_zend_eval_string", "_php_embed_shutdown"]' \
+  -s EXPORTED_RUNTIME_METHODS='["ccall","FS","UTF8ToString","lengthBytesUTF8","stringToUTF8","getValue","setValue","ENV"]' \
   -s MODULARIZE=1 \
-  -s TOTAL_MEMORY=134217728 \
+  -s INITIAL_MEMORY=134217728 \
+  -s ALLOW_MEMORY_GROWTH=1 \
+  -s MAXIMUM_MEMORY=2147483648 \
+  -s STACK_SIZE=33554432 \
   -s ASSERTIONS=0 \
   -s INVOKE_RUN=0 \
   -s FORCE_FILESYSTEM=1 \
   -s ERROR_ON_UNDEFINED_SYMBOLS=0 \
+  -s INCOMING_MODULE_JS_API='["print","printErr","onAbort","wasmBinary","getPreloadedPackage"]' \
   --pre-js out/taint-check.js \
   libs/libphp.a pib_eval.o -o out/php.js
 
